@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <style>
+      .uuid-16625b2a-e04f-46b6-aabc-08e7745e9930 {
+        fill: #1d1d1b;
+      }
+
+      .uuid-4e52528d-2626-4e2d-ba06-5cbe245714f7 {
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <g id="uuid-63784f3b-b17c-4797-84d9-2070230e31b4" data-name="fondi-bianchi">
+    <rect class="uuid-4e52528d-2626-4e2d-ba06-5cbe245714f7" x=".1103103" y=".1103103" width="99.7793795" height="99.7793795"/>
+  </g>
+  <g id="uuid-a6cf2b19-ed04-4bbc-a83d-37f2f107c40a" data-name="lettere">
+    <g id="uuid-34eb02f7-251e-4df6-aacf-830b4bf56c73" data-name="x1">
+      <path class="uuid-16625b2a-e04f-46b6-aabc-08e7745e9930" d="M42.8496094,50.1494141l7.2001953-7.2998047,7.1005859,7.1005859-7.2001953,7.2001953-7.1005859-7.0009766Z"/>
+    </g>
+  </g>
+</svg>
