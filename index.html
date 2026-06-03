@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Augusta — logo generativo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      background: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #1d1d1b;
+    }
+
+    #preview {
+      width: min(90vw, 420px);
+      aspect-ratio: 1;
+      line-height: 0;
+    }
+
+    #preview svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.95rem;
+      padding: 0.65rem 1.25rem;
+      border: 1px solid #1d1d1b;
+      background: #fff;
+      color: #1d1d1b;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d1d1b;
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: wait;
+    }
+  </style>
+</head>
+<body>
+  <div id="preview" aria-label="Logo Augusta generato"></div>
+  <div class="controls">
+    <button type="button" id="generate">Genera</button>
+    <button type="button" id="download" disabled>Scarica SVG</button>
+  </div>
+
+  <script>
+    const CELL = 100;
+    const GRID = 3;
+    const SIZE = CELL * GRID;
+    const LETTERS = ["a", "u", "g", "u", "s", "t", "a"];
+    const VARIANTS = {
+      a: 9,
+      u: 3,
+      g: 3,
+      s: 3,
+      t: 4,
+      x: 2,
+    };
+
+    const svgCache = new Map();
+    let currentSvg = "";
+
+    const preview = document.getElementById("preview");
+    const generateBtn = document.getElementById("generate");
+    const downloadBtn = document.getElementById("download");
+
+    function pickIndex(max) {
+      return Math.floor(Math.random() * max);
+    }
+
+    function pickXPositions() {
+      const pool = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return new Set([pool[0], pool[1]]);
+    }
+
+    function buildPlan() {
+      const xPositions = pickXPositions();
+      const plan = [];
+      let letterIndex = 0;
+
+      for (let i = 0; i < 9; i++) {
+        const row = Math.floor(i / GRID);
+        const col = i % GRID;
+        if (xPositions.has(i)) {
+          const variant = pickIndex(VARIANTS.x);
+          plan.push({ row, col, file: `x${variant}.svg` });
+        } else {
+          const letter = LETTERS[letterIndex++];
+          const variant = pickIndex(VARIANTS[letter]);
+          plan.push({ row, col, file: `${letter}${variant}.svg` });
+        }
+      }
+
+      return plan;
+    }
+
+    async function loadSvg(file) {
+      if (svgCache.has(file)) return svgCache.get(file);
+      const res = await fetch(`SVG/${file}`);
+      if (!res.ok) throw new Error(`SVG/${file}`);
+      const text = await res.text();
+      svgCache.set(file, text);
+      return text;
+    }
+
+    function pathsFromSvg(svgText) {
+      const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+      const lettere = doc.querySelector('[data-name="lettere"]');
+      if (!lettere) return "";
+      return Array.from(lettere.querySelectorAll("path"))
+        .map((path) => {
+          const d = path.getAttribute("d");
+          if (!d) return "";
+          return `<path fill="#1d1d1b" d="${d}"/>`;
+        })
+        .join("");
+    }
+
+    async function composeLogo() {
+      const plan = buildPlan();
+      const cells = await Promise.all(
+        plan.map(async ({ row, col, file }) => {
+          const svgText = await loadSvg(file);
+          const paths = pathsFromSvg(svgText);
+          const x = col * CELL;
+          const y = row * CELL;
+          return `<g transform="translate(${x} ${y})">${paths}</g>`;
+        })
+      );
+
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SIZE} ${SIZE}">
+  <rect width="${SIZE}" height="${SIZE}" fill="#fff"/>
+  ${cells.join("\n  ")}
+</svg>`;
+    }
+
+    function showSvg(svg) {
+      currentSvg = svg;
+      preview.innerHTML = svg;
+      downloadBtn.disabled = false;
+    }
+
+    async function generate() {
+      generateBtn.disabled = true;
+      downloadBtn.disabled = true;
+      try {
+        const svg = await composeLogo();
+        showSvg(svg);
+      } catch (err) {
+        preview.innerHTML = "";
+        alert(
+          "Non riesco a caricare i file SVG. Apri questa pagina tramite un server locale (ad esempio Live Server)."
+        );
+        console.error(err);
+      } finally {
+        generateBtn.disabled = false;
+      }
+    }
+
+    function downloadSvg() {
+      const blob = new Blob([currentSvg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `augusta-${Date.now()}.svg`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    generateBtn.addEventListener("click", generate);
+    downloadBtn.addEventListener("click", downloadSvg);
+    generate();
+  </script>
+</body>
+</html>
